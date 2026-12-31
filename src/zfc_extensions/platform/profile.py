@@ -1,4 +1,12 @@
-"""CameraProfile for Nikon Z fc C 1.81 — every symbol verified by Capstone disassembly against Z_fc_0181.bin."""
+"""CameraProfile for Nikon Z fc C 1.81 — single source of truth for this repo.
+
+Anchors and Anchor-valued exports are byte-verified by verify() against the
+stock EG module extracted from the official Z_fc_0181.bin container.
+Data fields marked CARRIED below match the values carried over from the
+Z30 profile in the reference port (lIrrin67/wonder-lantern-zfc, commit
+600a23b, MIT) and have NOT been independently evidenced on Z fc hardware;
+verify() cannot check them. Do not treat CARRIED values as verified.
+"""
 import binascii
 import functools
 import hashlib
@@ -176,11 +184,13 @@ def zfc_c181():
             imu_success=0x1021984C,
             imu_failure=0x102197B6,
             imu_root=0xC1807DDC,                    # byte[0]: 0 = 0x1D accel-only, 1 = 0x68 ICM-42605 6-axis gyro+accel
+            # CARRIED (unverified on Z fc): menu language key / zh-Hans / zh-Hant values
             language_key=0x1400,
             language_hans=26,
             language_hant=27,
             fs_success=0x04370080,
             fs_create=0x301,
+            # CARRIED (unverified on Z fc, highest risk): image-pool slot count / owner tag
             image_pool_count=0x50,
             image_pool_owner_tag=0,
             image_pool_dram=(0x8A600000, 0xBF300000),
@@ -189,6 +199,7 @@ def zfc_c181():
             view_kind=0xC182CF20,
             overlay_busy=(0xC2016B20, 0xC2016B14),  # base 0xC2016A78 + 0xA8, + 0x9C
             draw_target=0xC180877C,
+            # CARRIED (unverified on Z fc): VG overlay target / blend flags
             osd_target=2,
             vg_blend=0x1104,
             vg_blend_src=0x2000,

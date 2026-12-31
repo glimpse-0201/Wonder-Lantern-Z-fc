@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wonder Lantern Z fc 网页工具</title>
+<style>
+  :root{--bg:#14161a;--card:#1e2128;--line:#333845;--txt:#e8eaef;--mut:#9aa3b2;--acc:#e8b34b}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);
+    font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  header{padding:20px 24px 0}h1{font-size:20px;margin:0}
+  .sub{color:var(--mut);font-size:13px;margin-top:4px}
+  nav{display:flex;gap:8px;padding:16px 24px 0;flex-wrap:wrap}
+  nav button{background:var(--card);color:var(--txt);border:1px solid var(--line);
+    border-radius:8px 8px 0 0;padding:8px 18px;cursor:pointer;font-size:15px}
+  nav button.on{border-bottom-color:var(--card);color:var(--acc);font-weight:600}
+  main{padding:0 24px 32px}
+  section{display:none;background:var(--card);border:1px solid var(--line);
+    border-radius:0 10px 10px 10px;padding:20px;max-width:980px}
+  section.on{display:block}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  label{color:var(--mut);font-size:14px}
+  input[type=file],select,input[type=text]{background:#262a33;color:var(--txt);
+    border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+  button.act{background:var(--acc);color:#1a1a1a;border:0;border-radius:6px;
+    padding:8px 18px;font-weight:600;cursor:pointer}
+  button.act:disabled{opacity:.45;cursor:not-allowed}
+  .note{color:var(--mut);font-size:13px;background:#262a33;border-radius:8px;padding:10px 14px}
+  .warn{color:#f0c674}.err{color:#ff8a8a;white-space:pre-wrap}
+  .ok{color:#8fd18a;white-space:pre-wrap}
+  #sdbar{margin:14px 24px 0;max-width:980px;background:var(--card);
+    border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+  #sdbar .row{margin:4px 0}
+  button.plain{background:#262a33;color:var(--txt);border:1px solid var(--line);
+    border-radius:6px;padding:7px 14px;cursor:pointer}
+  button.plain:disabled{opacity:.45;cursor:not-allowed}
+  input[type=text].wide{width:340px;max-width:90vw}
+  .badge{font-size:11px;border:1px solid var(--line);border-radius:4px;
+    padding:0 4px;color:var(--mut)}
+  .badge.full{color:var(--acc);border-color:var(--acc)}
+  .cmp{position:relative;max-width:760px;user-select:none}
+  .cmp canvas{display:block;width:100%;border-radius:8px}
+  .cmp .top{position:absolute;inset:0;overflow:hidden}
+  .cmp input[type=range]{width:100%}
+  .tag{position:absolute;top:8px;background:rgba(0,0,0,.55);color:#fff;
+    font-size:12px;padding:2px 8px;border-radius:4px}
+  .feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 16px}
+  pre{background:#101216;border-radius:8px;padding:14px;overflow:auto;font-size:13px}
+  #wave{width:100%;max-width:760px;background:#101216;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wonder Lantern Z fc 网页工具</h1>
+  <div class="sub">整合 Z fc 桌面工具（LUT 预览 / 快门声音）与上游 Z30 打包器（云创色彩 / 功能选择）· 纯本地运行，文件不离开本机</div>
+</header>
+<div id="sdbar">
+  <div class="row">
+    <b>SD 卡直写</b>
+    <select id="sd-select"><option value="">（未检测到可移动盘）</option></select>
+    <button class="plain" id="sd-refresh">重新检测</button>
+    <label>或手动填写目录 <input type="text" class="wide" id="sd-manual"
+      placeholder="如 /media/you/NIKON 或 /Volumes/NIKON"></label>
+    <button class="plain" id="sd-probe">检查目录</button>
+  </div>
+  <div class="row"><span id="sd-status" class="note" style="flex:1">
+    未选择 SD 卡时，各页「写入 SD 卡」会自动降级为浏览器下载，手动拷贝即可。
+    写入位置：LUT/云创 → ZFC/LUT/LUT01~16.YF4；快门声 → SHUTTER.WAV 或
+    SHUTTER/1~4.WAV；打包产物 → EG198581.BIN + ZFC/WL.PATCH。
+    目标已存在时会先弹窗确认再覆盖。</span></div>
+</div>
+<nav>
+  <button data-tab="lut" class="on">照片 LUT</button>
+  <button data-tab="np3">云创色彩 .NP3</button>
+  <button data-tab="shutter">快门声音</button>
+  <button data-tab="features">功能选择</button>
+</nav>
+<main>
+
+<section id="tab-lut" class="on">
+  <div class="row">
+    <label>样片照片 <input type="file" id="lut-photo" accept="image/*"></label>
+    <label>.cube 文件 <input type="file" id="lut-cube" accept=".cube"></label>
+    <label>或内置 LUT <select id="lut-builtin">
+      <option value="">（选择内置 12 款）</option></select></label>
+  </div>
+  <div class="row">
+    <label>强度
+      <select id="lut-strength"><option>100</option><option>75</option>
+      <option>50</option><option>25</option></select> %</label>
+    <label>预览
+      <select id="lut-preview-mode">
+        <option value="grid">完整表（3D 网格插值）</option>
+        <option value="direct">1 KiB 硬件模拟（MP01/HS01/RG01）</option>
+      </select></label>
+    <label>槽位 <select id="lut-slot"></select></label>
+    <label>名称 <input type="text" id="lut-title" placeholder="机身上显示的 ASCII 名称"></label>
+    <button class="act" id="lut-export" disabled>导出 .YF4</button>
+    <button class="plain" id="lut-card" disabled>写入 SD 卡</button>
+  </div>
+  <div class="cmp" id="lut-cmp" hidden>
+    <canvas id="lut-after"></canvas>
+    <div class="top" id="lut-top"><canvas id="lut-before"></canvas></div>
+    <span class="tag" style="left:8px">原图</span>
+    <span class="tag" style="right:8px">套色后</span>
+    <input type="range" id="lut-split" min="0" max="100" value="50">
+  </div>
+  <p class="note">内置 12 款来自 shisongsong/lut-studio v1.1.0（MIT 许可，
+  © 2026 shisongsong）；上游其余 22 款 LUT 无明确授权声明，未引入，
+  可导入自有 .cube。预览可切换：完整表为前端三线性插值（对应 64 MiB
+  成片）；1 KiB 硬件模拟先把 .cube 编译成 direct 表
+  （MP01 矩阵/曲线 + HS01 32 扇区 + RG01 3×65 曲线），再用编译器
+  前向模型渲染（照片 sRGB 反演原厂 Standard → CMAT → RG01 →
+  B16/A6 → HS01 → Y2C）。B16/A6 等常量为 Z30 标定值，Z fc 实机
+  未验证，饱和色拟合误差会如实呈现。导出为 64 MiB 完整表，写到
+  SD 卡 <b>ZFC/LUT/LUT01.YF4</b> … <b>LUT16.YF4</b>（按所选槽位），
+  插卡开机后在扩展菜单「照片 LUT」里选对应槽位。</p>
+  <p class="err" id="lut-err"></p>
+</section>
+
+<section id="tab-np3">
+  <div class="row">
+    <label>样片照片 <input type="file" id="np3-photo" accept="image/*"></label>
+    <label>.NP3 配方 <input type="file" id="np3-file" accept=".np3,.NP3"></label>
+    <span id="np3-name"></span>
+  </div>
+  <div class="row">
+    <label>强度
+      <select id="np3-strength"><option>100</option><option>75</option>
+      <option>50</option><option>25</option></select> %</label>
+    <label>格式
+      <select id="np3-format">
+        <option value="full">full · 64 MiB 完整表（当前固件可用）</option>
+        <option value="direct">direct · 1 KiB 硬件直出（待机身侧放宽校验）</option>
+      </select></label>
+    <label>预览
+      <select id="np3-preview-mode">
+        <option value="grid">白盒网格（17³ 插值）</option>
+        <option value="direct">1 KiB 硬件模拟（MP01/HS01/RG01）</option>
+      </select></label>
+    <label>槽位 <select id="np3-slot"></select></label>
+    <label>直写位置
+      <select id="np3-dest">
+        <option value="lut">ZFC/LUT（当前机身可读）</option>
+        <option value="np3">ZFC/NP3/Bxx（上游布局预留，机身暂不读）</option>
+      </select></label>
+    <button class="act" id="np3-export" disabled>导出 .YF4</button>
+    <button class="plain" id="np3-card" disabled>写入 SD 卡</button>
+  </div>
+  <div class="cmp" id="np3-cmp" hidden>
+    <canvas id="np3-after"></canvas>
+    <div class="top" id="np3-top"><canvas id="np3-before"></canvas></div>
+    <span class="tag" style="left:8px">原图</span>
+    <span class="tag" style="right:8px">云创效果</span>
+    <input type="range" id="np3-split" min="0" max="100" value="50">
+  </div>
+  <p class="note">只支持 <b>0310 Flexible Color</b> 配方；经典优化校准等其他基底会被拒绝。
+  上游内置 16 款云创配方无明确授权（权利归 Nikon 及各创作者），未引入，
+  请导入自有 .NP3。预览可切换：白盒网格为后端渲染 17³ 网格后前端插值；
+  1 KiB 硬件模拟先编译 direct 表再用编译器前向模型渲染，呈现 direct
+  成片本身（含拟合误差；B16/A6 为 Z30 标定，Z fc 实机未验证）。
+  清晰度/锐化等空间滤波两种预览都无法还原。使用时请把相机优化校准
+  设为「标准」。当前机身从 <b>ZFC/LUT/LUT01.YF4</b> … <b>LUT16.YF4</b>
+  读取；ZFC/NP3 为上游布局预留。转换引擎为 MIT-NC 许可，
+  <span class="warn">仅限非商业用途</span>。</p>
+  <p class="err" id="np3-err"></p>
+</section>
+
+<section id="tab-shutter">
+  <div class="row">
+    <label>音频文件 <input type="file" id="sh-file" accept="audio/*"></label>
+    <span id="sh-info"></span>
+  </div>
+  <canvas id="wave" width="760" height="140" hidden></canvas>
+  <div class="row">
+    <label>起始 <input type="range" id="sh-start" min="0" max="1000" value="0"></label>
+    <label>结束 <input type="range" id="sh-end" min="0" max="1000" value="1000"></label>
+    <span id="sh-range"></span>
+  </div>
+  <div class="row">
+    <button class="act" id="sh-play" disabled>试听裁剪段（8 kHz 模拟）</button>
+    <label>输出
+      <select id="sh-slot">
+        <option value="0">SHUTTER.WAV（单音效，卡根目录）</option>
+        <option value="1">SHUTTER/1.WAV</option><option value="2">SHUTTER/2.WAV</option>
+        <option value="3">SHUTTER/3.WAV</option><option value="4">SHUTTER/4.WAV</option>
+      </select></label>
+    <button class="act" id="sh-export" disabled>导出 WAV</button>
+    <button class="plain" id="sh-card" disabled>写入 SD 卡</button>
+  </div>
+  <p class="note">浏览器解码（MP3/WAV/M4A/OGG/FLAC 视浏览器支持），波形上拖动
+  起止滑杆裁剪；后端规范化为机身格式：8 kHz、单声道、16 位 PCM、最长约 1.08 秒，
+  并做防爆音归一化。仓库无内置示例音效。单音效放卡根目录
+  <b>SHUTTER.WAV</b>，多音效放 <b>SHUTTER/1.WAV</b> … <b>4.WAV</b>。</p>
+  <p class="err" id="sh-err"></p>
+</section>
+
+<section id="tab-features">
+  <p class="note">机身侧打包已接通仓库构建链 <b>patch.py</b>：勾选即
+  patch.py 的 preset 名，逐项可选；恰为 full 24 项时映射为
+  <b>full</b>（与 docs/building.md 命令一致）。互斥/依赖冲突由
+  构建链校验并如实报错。产物 EG198581.BIN + ZFC/WL.PATCH 写到
+  仓库外临时目录，可下载、直写 SD 卡或清理；仓库内不留产物。
+  打包勾选决定补丁包含哪些功能，机身菜单里还能再开关。
+  Mod 层（.PAT 独立文件）仍为脚手架，不在本页。</p>
+  <div class="row">
+    <label>官方固件 <input type="text" class="wide" id="build-firmware"
+      placeholder="Z_fc_0181.bin 路径（仓库不附固件）"></label>
+    <label><input type="checkbox" id="build-menu-tab" checked>
+      扩展菜单第 8 标签页（--menu-tab）</label>
+    <label><input type="checkbox" id="build-no-banner">
+      去掉就绪徽标（--no-banner）</label>
+    <label><input type="checkbox" id="build-universal">
+      通用补丁（--universal）</label>
+  </div>
+  <h3>核心功能（<span id="feat-count">…</span>）</h3>
+  <div class="feat" id="feat-list"></div>
+  <div class="row">
+    <button class="plain" id="feat-full">恢复 full 24 项</button>
+    <button class="act" id="build-start">开始构建</button>
+    <span id="build-status"></span>
+  </div>
+  <pre id="build-cmd"></pre>
+  <div id="build-artifacts"></div>
+  <pre id="build-log" hidden></pre>
+  <p class="err" id="build-err"></p>
+</section>
+
+</main>
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>
+    s.classList.toggle('on',s.id==='tab-'+b.dataset.tab));});
+for(const id of['lut-slot','np3-slot']){const s=$(id);
+  for(let i=1;i<=16;i++){const o=document.createElement('option');
+    o.value=i;o.textContent='LUT'+String(i).padStart(2,'0');s.appendChild(o);}}
+
+/* ---- 通用：照片 + 3D 网格分屏预览 ---- */
+function makePreview(p){ // p: {photo,before,after,top,split,cmp,strength}
+  let img=null,grid=null; // grid:{size,rows} rows 红最快 [r,g,b] 0..1
+  function draw(){
+    if(!img)return;
+    const W=Math.min(img.naturalWidth,760),H=Math.round(img.naturalHeight*W/img.naturalWidth);
+    for(const c of[p.before,p.after]){c.width=W;c.height=H;}
+    p.before.getContext('2d').drawImage(img,0,0,W,H);
+    const ctx=p.after.getContext('2d');ctx.drawImage(img,0,0,W,H);
+    if(grid){
+      const d=ctx.getImageData(0,0,W,H),a=d.data,n=grid.size,s=+p.strength.value/100;
+      const at=(r,g,b)=>grid.rows[(b*n+g)*n+r];
+      for(let i=0;i<a.length;i+=4){
+        const v=[a[i]/255,a[i+1]/255,a[i+2]/255],idx=v.map(x=>{
+          const t=Math.min(x,1)*(n-1),lo=Math.min(Math.floor(t),n-2);
+          return[lo,t-lo];});
+        let out=[0,0,0];
+        for(let db=0;db<2;db++)for(let dg=0;dg<2;dg++)for(let dr=0;dr<2;dr++){
+          const w=(dr?idx[0][1]:1-idx[0][1])*(dg?idx[1][1]:1-idx[1][1])*(db?idx[2][1]:1-idx[2][1]);
+          const c=at(idx[0][0]+dr,idx[1][0]+dg,idx[2][0]+db);
+          out[0]+=c[0]*w;out[1]+=c[1]*w;out[2]+=c[2]*w;}
+        for(let k=0;k<3;k++)a[i+k]=Math.round(255*(v[k]+(out[k]-v[k])*s));
+      }
+      ctx.putImageData(d,0,0);
+    }
+    p.cmp.hidden=false;split();
+  }
+  function split(){p.top.style.width=p.split.value+'%';
+    p.before.style.width=p.after.clientWidth+'px';}
+  p.split.oninput=split;p.strength.onchange=draw;
+  return{setPhoto(f){const i=new Image();i.onload=()=>{img=i;draw();};
+      i.src=URL.createObjectURL(f);},
+    setGrid(g){grid=g;draw();},hasPhoto:()=>!!img};
+}
+const lutPrev=makePreview({before:$('lut-before'),after:$('lut-after'),
+  top:$('lut-top'),split:$('lut-split'),cmp:$('lut-cmp'),strength:$('lut-strength')});
+const np3Prev=makePreview({before:$('np3-before'),after:$('np3-after'),
+  top:$('np3-top'),split:$('np3-split'),cmp:$('np3-cmp'),strength:$('np3-strength')});
+$('lut-photo').onchange=e=>e.target.files[0]&&lutPrev.setPhoto(e.target.files[0]);
+$('np3-photo').onchange=e=>e.target.files[0]&&np3Prev.setPhoto(e.target.files[0]);
+
+function parseCube(text){
+  let size=null;const rows=[];
+  for(const line of text.split('\n')){
+    const p=line.split('#')[0].trim().split(/\s+/).filter(Boolean);
+    if(!p.length||p[0]==='TITLE')continue;
+    if(p[0]==='LUT_3D_SIZE'){size=+p[1];continue;}
+    if(p[0].startsWith('DOMAIN')||p[0].startsWith('LUT_'))continue;
+    if(p.length===3)rows.push(p.map(Number));
+  }
+  if(!size||rows.length!==size**3)throw new Error('不是有效的 3D .cube 文件');
+  return{size,rows};
+}
+/* ---- SD 卡直写（无卡降级为下载；覆盖先确认） ---- */
+function msg(el,text,isErr){el.textContent=text;el.className=isErr?'err':'ok';}
+function cardRoot(){return $('sd-manual').value.trim()||$('sd-select').value;}
+async function refreshCardRoots(){
+  try{
+    const j=await (await fetch('/api/card/roots')).json();
+    const sel=$('sd-select'),cur=sel.value;
+    sel.innerHTML=j.roots.length?'':'<option value="">（未检测到可移动盘）</option>';
+    for(const r of j.roots){
+      const o=document.createElement('option');o.value=r.path;
+      o.textContent=`${r.label} · ${r.path}`+
+        (r.has_dcim?' · 含 DCIM':'')+(r.has_zfc?' · 含 ZFC':'')+
+        ` · 剩余 ${(r.free_bytes/1073741824).toFixed(1)} GiB`;
+      sel.appendChild(o);
+    }
+    if(cur)sel.value=cur;
+    if(j.roots.length&&!$('sd-manual').value)probeCard();
+  }catch(e){/* 检测失败不阻塞下载路径 */}
+}
+async function probeCard(){
+  const root=cardRoot(),st=$('sd-status');
+  if(!root){st.textContent='未选择 SD 卡：「写入 SD 卡」将降级为浏览器下载。';return;}
+  try{
+    const r=await fetch('/api/card/probe',{method:'POST',
+      body:JSON.stringify({root})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    const exist=j.existing.length?
+      '卡上已有：'+j.existing.map(x=>x.rel).join('、'):'卡上暂无 Wonder Lantern 文件';
+    st.textContent=`${j.root} · 剩余 ${(j.free_bytes/1073741824).toFixed(1)} GiB · ${exist}`;
+  }catch(e){st.textContent='目录检查失败：'+e.message;}
+}
+$('sd-refresh').onclick=refreshCardRoots;
+$('sd-probe').onclick=probeCard;
+$('sd-select').onchange=probeCard;
+refreshCardRoots();
+
+async function postCardWrite(url,body){
+  // 返回成功 JSON；409 时弹窗确认覆盖后带 overwrite=1 重试。
+  let r=await fetch(url,{method:'POST',body});
+  let j=await r.json().catch(()=>({}));
+  if(r.status===409&&j.needs_confirm){
+    const list=(Array.isArray(j.existing)?j.existing:[j.existing])
+      .map(x=>`${x.rel}（${x.bytes} B${x.title?'，'+x.title:''}）`).join('\n');
+    if(!confirm('目标已存在，覆盖吗？\n'+list))throw new Error('已取消覆盖');
+    r=await fetch(url+(url.includes('?')?'&':'?')+'overwrite=1',
+      {method:'POST',body});
+    j=await r.json().catch(()=>({}));
+  }
+  if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+  return j;
+}
+async function cardWriteOrDownload(writeFn,downloadFn,errEl){
+  if(!cardRoot()){
+    msg(errEl,'未选择 SD 卡，已降级为浏览器下载（手动拷贝到卡上即可）。',false);
+    await downloadFn();return;
+  }
+  const j=await writeFn();
+  const written=j.written||[j];
+  msg(errEl,'已写入 SD 卡：'+written.map(x=>
+    `${x.rel}（${x.bytes} B${x.overwritten?'，已覆盖':''}）`).join('、'),false);
+  probeCard();
+}
+const cardQ=extra=>`root=${encodeURIComponent(cardRoot())}`+(extra?'&'+extra:'');
+
+async function download(url,body,errEl){
+  errEl.textContent='';
+  const r=await fetch(url,{method:'POST',body});
+  if(!r.ok){const j=await r.json().catch(()=>({}));
+    throw new Error(j.error||('HTTP '+r.status));}
+  const name=(r.headers.get('Content-Disposition')||'')
+    .match(/filename="([^"]+)"/)?.[1]||'download.bin';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(await r.blob());a.download=name;a.click();
+}
+
+/* ---- 照片 LUT：导入 .cube / 内置 12 款，完整表与 direct 模拟预览切换 ---- */
+let cubeSource=null; // {kind:'file',file,bytes} | {kind:'builtin',id,bytes}
+let lutGrids={grid:null,direct:null};
+async function setCubeSource(src,title){
+  cubeSource=src;lutGrids={grid:null,direct:null};
+  lutGrids.grid=parseCube(new TextDecoder().decode(src.bytes));
+  $('lut-export').disabled=$('lut-card').disabled=false;
+  if(title)$('lut-title').value=title;
+  await applyLutPreview();
+}
+async function applyLutPreview(){
+  if(!cubeSource)return;
+  const mode=$('lut-preview-mode').value;
+  if(mode==='direct'&&!lutGrids.direct){
+    msg($('lut-err'),'正在编译 1 KiB direct 表并模拟渲染…',false);
+    const r=await fetch('/api/cube/direct-preview-grid',
+      {method:'POST',body:cubeSource.bytes});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    lutGrids.direct={size:j.size,rows:j.grid};
+    msg($('lut-err'),'1 KiB 硬件模拟预览（'+j.model.pipeline+'）',false);
+  }
+  lutPrev.setGrid(lutGrids[mode]);
+}
+$('lut-preview-mode').onchange=async()=>{
+  try{await applyLutPreview();}catch(e){msg($('lut-err'),e.message,true);}
+};
+$('lut-cube').onchange=async e=>{
+  const f=e.target.files[0];$('lut-err').textContent='';
+  if(!f)return;
+  $('lut-builtin').value='';
+  try{await setCubeSource({kind:'file',file:f,bytes:await f.arrayBuffer()},
+    f.name.replace(/\.cube$/i,''));}
+  catch(err){msg($('lut-err'),err.message,true);
+    $('lut-export').disabled=$('lut-card').disabled=true;}
+};
+fetch('/api/builtin-luts').then(r=>r.json()).then(j=>{
+  for(const p of j.presets){
+    const o=document.createElement('option');o.value=p.id;
+    o.textContent=p.zh+'（'+p.en+'）';o.dataset.title=p.title;
+    $('lut-builtin').appendChild(o);
+  }
+}).catch(()=>{});
+$('lut-builtin').onchange=async e=>{
+  const id=e.target.value;$('lut-err').textContent='';
+  if(!id)return;
+  try{
+    const r=await fetch('/api/builtin-luts/cube?id='+encodeURIComponent(id));
+    if(!r.ok)throw new Error('内置 LUT 读取失败');
+    await setCubeSource({kind:'builtin',id,bytes:await r.arrayBuffer()},
+      e.target.selectedOptions[0].dataset.title);
+  }catch(err){msg($('lut-err'),err.message,true);}
+};
+$('lut-export').onclick=async()=>{
+  try{
+    if(cubeSource.kind==='builtin')
+      await download(`/api/builtin-luts/convert?id=${cubeSource.id}`+
+        `&slot=${$('lut-slot').value}`,null,$('lut-err'));
+    else
+      await download(`/api/convert/cube?slot=${$('lut-slot').value}`+
+        `&title=${encodeURIComponent($('lut-title').value)}`,
+        cubeSource.bytes,$('lut-err'));
+  }catch(err){msg($('lut-err'),err.message,true);}
+};
+$('lut-card').onclick=async()=>{
+  try{
+    await cardWriteOrDownload(
+      ()=>cubeSource.kind==='builtin'
+        ?postCardWrite('/api/card/write?kind=builtin-lut&'+
+            cardQ(`id=${cubeSource.id}&slot=${$('lut-slot').value}`),null)
+        :postCardWrite('/api/card/write?kind=cube&'+
+            cardQ(`slot=${$('lut-slot').value}&title=`+
+              encodeURIComponent($('lut-title').value)),cubeSource.bytes),
+      ()=>$('lut-export').onclick(),$('lut-err'));
+  }catch(err){msg($('lut-err'),err.message,true);}
+};
+
+/* ---- 云创色彩：白盒网格与 direct 模拟预览切换 ---- */
+let np3File=null,np3Bytes=null;
+let np3Grids={grid:null,direct:null};
+async function applyNp3Preview(){
+  if(!np3Bytes)return;
+  const mode=$('np3-preview-mode').value;
+  if(mode==='direct'&&!np3Grids.direct){
+    msg($('np3-err'),'正在编译 1 KiB direct 表并模拟渲染（约数秒）…',false);
+    const r=await fetch('/api/np3/direct-preview-grid',
+      {method:'POST',body:np3Bytes});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    np3Grids.direct={size:j.size,rows:j.grid};
+    msg($('np3-err'),'1 KiB 硬件模拟预览（'+j.model.pipeline+'）',false);
+  }
+  np3Prev.setGrid(np3Grids[mode]);
+}
+$('np3-preview-mode').onchange=async()=>{
+  try{await applyNp3Preview();}catch(e){msg($('np3-err'),e.message,true);}
+};
+$('np3-file').onchange=async e=>{
+  np3File=e.target.files[0];$('np3-err').textContent='';$('np3-name').textContent='';
+  np3Grids={grid:null,direct:null};
+  if(!np3File)return;
+  try{
+    np3Bytes=await np3File.arrayBuffer();
+    const r=await fetch('/api/np3/preview-grid',{method:'POST',body:np3Bytes});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    $('np3-name').textContent='配方：'+(j.name||np3File.name);
+    np3Grids.grid={size:j.size,rows:j.grid};
+    $('np3-export').disabled=$('np3-card').disabled=false;
+    await applyNp3Preview();
+  }catch(err){msg($('np3-err'),err.message,true);
+    $('np3-export').disabled=$('np3-card').disabled=true;}
+};
+$('np3-export').onclick=async()=>{
+  try{await download(`/api/convert/np3?format=${$('np3-format').value}`+
+    `&slot=${$('np3-slot').value}`,np3Bytes,$('np3-err'));}
+  catch(err){msg($('np3-err'),err.message,true);}
+};
+$('np3-card').onclick=async()=>{
+  try{
+    await cardWriteOrDownload(
+      ()=>postCardWrite('/api/card/write?kind=np3&'+cardQ(
+        `format=${$('np3-format').value}&slot=${$('np3-slot').value}`+
+        `&dest=${$('np3-dest').value}`),np3Bytes),
+      ()=>$('np3-export').onclick(),$('np3-err'));
+  }catch(err){msg($('np3-err'),err.message,true);}
+};
+
+/* ---- 快门声音 ---- */
+let audioBuf=null;const actx=new (window.AudioContext||window.webkitAudioContext)();
+function shRange(){
+  if(!audioBuf)return[0,0];
+  let a=+$('sh-start').value/1000,b=+$('sh-end').value/1000;
+  if(b<a)[a,b]=[b,a];
+  return[a*audioBuf.duration,b*audioBuf.duration];
+}
+function drawWave(){
+  const c=$('wave'),ctx=c.getContext('2d'),d=audioBuf.getChannelData(0);
+  ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='#e8b34b';ctx.beginPath();
+  const step=Math.ceil(d.length/c.width);
+  for(let x=0;x<c.width;x++){let mx=0;
+    for(let i=0;i<step;i++)mx=Math.max(mx,Math.abs(d[x*step+i]||0));
+    ctx.moveTo(x,c.height/2-mx*c.height/2);ctx.lineTo(x,c.height/2+mx*c.height/2);}
+  ctx.stroke();
+  const[a,b]=shRange();
+  ctx.fillStyle='rgba(232,179,75,.18)';
+  ctx.fillRect(a/audioBuf.duration*c.width,0,
+    (b-a)/audioBuf.duration*c.width,c.height);
+  $('sh-range').textContent=
+    `${a.toFixed(2)}s – ${b.toFixed(2)}s（${(b-a).toFixed(2)}s，机身上限约 1.08s）`;
+}
+$('sh-file').onchange=async e=>{
+  const f=e.target.files[0];$('sh-err').textContent='';if(!f)return;
+  try{audioBuf=await actx.decodeAudioData(await f.arrayBuffer());
+    $('wave').hidden=false;
+    $('sh-info').textContent=`${f.name} · ${audioBuf.duration.toFixed(2)}s · `+
+      `${audioBuf.sampleRate} Hz · ${audioBuf.numberOfChannels} 声道`;
+    $('sh-play').disabled=$('sh-export').disabled=$('sh-card').disabled=false;
+    drawWave();
+  }catch(err){msg($('sh-err'),'解码失败：'+err.message,true);}
+};
+$('sh-start').oninput=$('sh-end').oninput=()=>audioBuf&&drawWave();
+function croppedWav(){ // 裁剪段 -> WAV bytes（原始采样率，后端规范化）
+  const[a,b]=shRange(),rate=audioBuf.sampleRate;
+  const s=Math.floor(a*rate),n=Math.floor((b-a)*rate),ch=audioBuf.numberOfChannels;
+  const buf=new ArrayBuffer(44+n*ch*2),v=new DataView(buf);
+  const wstr=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  wstr(0,'RIFF');v.setUint32(4,36+n*ch*2,true);wstr(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*ch*2,true);
+  v.setUint16(32,ch*2,true);v.setUint16(34,16,true);wstr(36,'data');
+  v.setUint32(40,n*ch*2,true);
+  const chans=[...Array(ch)].map((_,i)=>audioBuf.getChannelData(i));
+  let o=44;
+  for(let i=0;i<n;i++)for(let c=0;c<ch;c++){
+    v.setInt16(o,Math.max(-1,Math.min(1,chans[c][s+i]))*32767,true);o+=2;}
+  return buf;
+}
+$('sh-play').onclick=async()=>{ // 以 8 kHz 渲染模拟机身音质
+  const[a,b]=shRange();
+  const off=new OfflineAudioContext(1,Math.ceil((b-a)*8000),8000);
+  const src=off.createBufferSource();src.buffer=audioBuf;
+  src.connect(off.destination);src.start(0,a,b-a);
+  const rendered=await off.startRendering();
+  const play=actx.createBufferSource();play.buffer=rendered;
+  play.connect(actx.destination);play.start();
+};
+$('sh-export').onclick=async()=>{
+  try{await download(`/api/shutter/wav?slot=${$('sh-slot').value}`,
+    croppedWav(),$('sh-err'));}
+  catch(err){msg($('sh-err'),err.message,true);}
+};
+$('sh-card').onclick=async()=>{
+  try{
+    await cardWriteOrDownload(
+      ()=>postCardWrite('/api/card/write?kind=shutter&'+
+        cardQ(`slot=${$('sh-slot').value}`),croppedWav()),
+      ()=>$('sh-export').onclick(),$('sh-err'));
+  }catch(err){msg($('sh-err'),err.message,true);}
+};
+
+/* ---- 功能选择与机身侧打包（patch.py preset 逐项映射） ---- */
+let buildFeatures=[],buildJobId=null,buildTimer=null;
+function selectedPresets(){
+  return [...document.querySelectorAll('.feat:checked')].map(x=>x.value);
+}
+function updateBuildCmd(){
+  const on=selectedPresets();
+  const full=buildFeatures.filter(f=>f.in_full).map(f=>f.id);
+  const isFull=on.length===full.length&&full.every(id=>on.includes(id));
+  $('feat-count').textContent=
+    `已选 ${on.length} 项${isFull?'（= full）':''}，共 ${buildFeatures.length} 个 preset`;
+  const fw=$('build-firmware').value.trim()||'<Z_fc_0181.bin>';
+  $('build-cmd').textContent=
+    '# 等效命令（产物目录由后端在仓库外临时目录生成）：\n'+
+    `python patch.py --source ${fw} --output <output> --card`+
+    ($('build-menu-tab').checked?' --menu-tab':'')+
+    ($('build-no-banner').checked?' --no-banner':'')+
+    ($('build-universal').checked?' --universal':'')+
+    ' '+(isFull?'full':(on.join(' ')||'<至少选一项>'));
+}
+async function loadBuildPage(){
+  try{
+    const [fj,dj]=await Promise.all([
+      (await fetch('/api/build/features')).json(),
+      (await fetch('/api/build/defaults')).json()]);
+    buildFeatures=fj.features;
+    $('feat-list').innerHTML=buildFeatures.map(f=>
+      `<label title="${f.note||''}"><input type="checkbox" class="feat" `+
+      `value="${f.id}"${f.in_full?' checked':''}> ${f.zh} `+
+      `<span class="badge${f.in_full?' full':''}">${f.id}`+
+      `${f.in_full?' · full':''}</span></label>`).join('');
+    document.querySelectorAll('.feat').forEach(
+      x=>x.onchange=updateBuildCmd);
+    const cand=dj.firmware_candidates.find(c=>c.exists);
+    if(cand)$('build-firmware').value=cand.path;
+    updateBuildCmd();
+  }catch(e){msg($('build-err'),'功能清单加载失败：'+e.message,true);}
+}
+loadBuildPage();
+for(const id of['build-firmware','build-menu-tab','build-no-banner',
+                 'build-universal'])
+  $(id).onchange=updateBuildCmd;
+$('build-firmware').oninput=updateBuildCmd;
+$('feat-full').onclick=()=>{
+  document.querySelectorAll('.feat').forEach(x=>{
+    x.checked=buildFeatures.find(f=>f.id===x.value)?.in_full;});
+  updateBuildCmd();
+};
+function renderJob(job){
+  $('build-status').textContent=
+    {running:'构建中…',done:`构建完成（${job.elapsed_s}s）`,
+     error:'构建失败'}[job.status]||job.status;
+  $('build-log').hidden=false;
+  $('build-log').textContent=job.log.join('\n');
+  $('build-log').scrollTop=$('build-log').scrollHeight;
+  if(job.status==='error'&&job.error)
+    msg($('build-err'),job.error,true);
+  if(job.status!=='done')return;
+  const rep=job.report||{};
+  const checks=(rep.restore_check||[]).join('\n');
+  $('build-artifacts').innerHTML=
+    `<p class="note">启用功能 ${job.enabled_features.length} 项：`+
+    `${job.enabled_features.join('、')}<br>产物目录 ${job.output_dir}`+
+    `（仓库外，可清理）<br>`+
+    job.artifacts.map(a=>
+      `<a href="/api/build/job/${job.id}/artifact?name=`+
+      `${encodeURIComponent(a.name)}" download>${a.name}</a>`+
+      `（${a.bytes} B，sha256 ${a.sha256.slice(0,16)}…）`).join('<br>')+
+    (checks?`<br>还原校验：<br>${checks}`:'')+'</p>'+
+    '<div class="row"><button class="plain" id="build-card">'+
+    '把 EG198581.BIN + ZFC/WL.PATCH 写入 SD 卡</button>'+
+    '<button class="plain" id="build-clean">清理产物</button></div>';
+  $('build-card').onclick=async()=>{
+    try{
+      await cardWriteOrDownload(
+        ()=>postCardWrite('/api/card/write-build',
+          JSON.stringify({job_id:job.id,root:cardRoot()})),
+        async()=>{for(const n of['EG198581.BIN','ZFC/WL.PATCH']){
+          const a=document.createElement('a');
+          a.href=`/api/build/job/${job.id}/artifact?name=`+
+            encodeURIComponent(n);a.download=n.split('/').pop();a.click();
+          await new Promise(r=>setTimeout(r,300));}},
+        $('build-err'));
+    }catch(e){msg($('build-err'),e.message,true);}
+  };
+  $('build-clean').onclick=async()=>{
+    const r=await fetch(`/api/build/job/${job.id}`,{method:'DELETE'});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){msg($('build-err'),j.error||('HTTP '+r.status),true);return;}
+    $('build-artifacts').innerHTML='';
+    $('build-status').textContent='产物已清理';
+    buildJobId=null;
+  };
+}
+async function pollBuild(){
+  if(!buildJobId)return;
+  try{
+    const j=await (await fetch('/api/build/job/'+buildJobId)).json();
+    if(!j.ok)throw new Error(j.error);
+    renderJob(j.job);
+    if(j.job.status==='running')
+      buildTimer=setTimeout(pollBuild,1000);
+    else $('build-start').disabled=false;
+  }catch(e){
+    msg($('build-err'),'状态轮询失败：'+e.message,true);
+    $('build-start').disabled=false;
+  }
+}
+$('build-start').onclick=async()=>{
+  $('build-err').textContent='';$('build-artifacts').innerHTML='';
+  const presets=selectedPresets();
+  if(!presets.length){msg($('build-err'),'至少勾选一项功能',true);return;}
+  $('build-start').disabled=true;
+  try{
+    const r=await fetch('/api/build/start',{method:'POST',
+      body:JSON.stringify({firmware:$('build-firmware').value.trim(),
+        presets,menu_tab:$('build-menu-tab').checked,
+        no_banner:$('build-no-banner').checked,
+        universal:$('build-universal').checked})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    buildJobId=j.job.id;renderJob(j.job);pollBuild();
+  }catch(e){
+    msg($('build-err'),e.message,true);
+    $('build-start').disabled=false;
+  }
+};
+</script>
+</body>
+</html>

@@ -273,9 +273,9 @@ class TestZfcM4AndMatrix(unittest.TestCase):
         cls.fns = {k: int(v, 16) for k, v in cls.resident.report['features']['card_loader']['functions'].items()}
 
     def test_01_preset_resolution_and_conflicts(self):
-        # Full contains all 23 features
+        # Full contains all 24 features
         _, full_feats = build_mod.resolve_presets(['full'])
-        self.assertEqual(len(full_feats), 23)
+        self.assertEqual(len(full_feats), 24)
         self.assertIn('gyro-evr', full_feats)
         self.assertIn('nef-menu', full_feats)
         self.assertNotIn('imu-embedding', full_feats)
@@ -284,14 +284,14 @@ class TestZfcM4AndMatrix(unittest.TestCase):
         _, feats = build_mod.resolve_presets(['full', 'imu-embedding'])
         self.assertIn('imu-embedding', feats)
         self.assertNotIn('gyro-evr', feats)
-        self.assertEqual(len(feats), 23)
+        self.assertEqual(len(feats), 24)
 
         # full + nef-uncompressed / nef-compressed automatically replaces nef-menu
         for fixed in ('nef-uncompressed', 'nef-compressed'):
             _, feats = build_mod.resolve_presets(['full', fixed])
             self.assertIn(fixed, feats)
             self.assertNotIn('nef-menu', feats)
-            self.assertEqual(len(feats), 23)
+            self.assertEqual(len(feats), 24)
 
         # Mutually exclusive / missing dependency rejections
         for bad in (
@@ -308,16 +308,16 @@ class TestZfcM4AndMatrix(unittest.TestCase):
                     build_mod.resolve_presets(bad)
 
     def test_02_card_builds_menu_tab_no_banner_and_decoupled_menu(self):
-        # 2a. Full 23-feature --card --menu-tab
+        # 2a. Full 24-feature --card --menu-tab
         patch, report = card.build_card(self.eg, ['full'], self.resident, menu_tab=True)
         blob = card.pack(patch)
         for chk in restore_check.verify_kit(self.eg, self.resident.image, self.resident.report, blob, self.resident.identity):
             self.assertTrue(chk.ok, f'full --menu-tab: {chk.problems}')
-        self.assertEqual(len(report['enabled_features']), 23)
+        self.assertEqual(len(report['enabled_features']), 24)
         self.assertIn('menu_tab', report['features'])
         self.assertIn('ready_banner', report['features'])
 
-        # 2b. Full 23-feature --card --no-banner (exercises non-overlay focus-lock + level-type-a draw path!)
+        # 2b. Full 24-feature --card --no-banner (exercises non-overlay focus-lock + level-type-a draw path!)
         patch_nb, report_nb = card.build_card(self.eg, ['full'], self.resident, ready_banner=False)
         blob_nb = card.pack(patch_nb)
         for chk in restore_check.verify_kit(self.eg, self.resident.image, self.resident.report, blob_nb, self.resident.identity):
@@ -642,7 +642,12 @@ class TestZfcM4AndMatrix(unittest.TestCase):
                             bad.append((hex(t), 'ARM_CALL_TO_THUMB'))
                         elif (tb == 1 and t not in thumb_callers) or (tb == 0 and t not in arm_callers):
                             ins = list((md_t if tb else md_a).disasm(eg[t - BASE:t - BASE + 8], t))
-                            if not ins or ins[0].mnemonic not in ('push', 'push.w', 'mrc'):
+                            # ARM-mode push is spelled 'stmdb sp!, {...}' by capstone
+                            # (e.g. the task syscall stubs at 0x10035FDC/0x100360E4/0x10036444).
+                            is_prologue = bool(ins) and (
+                                ins[0].mnemonic in ('push', 'push.w', 'mrc')
+                                or (ins[0].mnemonic == 'stmdb' and ins[0].op_str.startswith('sp!')))
+                            if not is_prologue:
                                 bad.append((hex(t), f'NON_PROLOGUE: {ins[0].mnemonic if ins else "??"}'))
             self.assertEqual(bad, [], f'{label}: invalid BLX targets: {bad}')
 

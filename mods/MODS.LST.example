@@ -1,0 +1,5 @@
+# MODS.LST 示例：复制为卡上 ZFC/MODS/MODS.LST 后按需增删
+# 每行一个 .PAT 文件名（8.3 格式）；# 或 ; 开头为注释，空行忽略
+# 删行或注释掉即停用对应 Mod，下次开机生效
+MENU_EXA.PAT
+;M900.PAT

@@ -32,4 +32,4 @@ GitHub 发布说明使用[安装模板](release-installation-template.md)，每�
 
 将原厂固件放到仓库同级的 `firmware/Z_fc_0181.bin`，然后在仓库根目录运行 `python -B -m unittest discover -s tests -v`。
 
-`tests/test_zfc_m4_and_matrix.py` 的部分断言仍将 `full` 计为 23 项。当前集成版包含 24 项，因此这些旧的数量断言会失败。
+`tests/test_zfc_m4_and_matrix.py` 的数量断言已与当前 24 项集成版对齐（2026-12-31，分支 `port/z30-upstream-rebase`）。
