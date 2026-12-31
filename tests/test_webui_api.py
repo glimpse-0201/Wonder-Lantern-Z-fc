@@ -324,8 +324,9 @@ def test_np3_direct_preview_grid(base_url):
 def test_builtin_luts_list_and_cube(base_url):
     status, payload = _get_json(base_url + '/api/builtin-luts')
     assert status == 200
-    assert len(payload['presets']) == 12
-    assert 'MIT' in payload['license_note']
+    assert len(payload['presets']) == 34
+    assert sum(p['license'] == 'MIT' for p in payload['presets']) == 12
+    assert 'MIT' in payload['license_note'] and '未见明确授权' in payload['license_note']
     with urllib.request.urlopen(
             base_url + '/api/builtin-luts/cube?id=fuji-pro400h') as resp:
         text = resp.read().decode('utf-8-sig')
@@ -341,6 +342,24 @@ def test_builtin_lut_convert(base_url):
     assert 'LUT05.YF4' in headers['Content-Disposition']
     assert len(blob) == photo_lut.YF4_FILE_BYTES
     assert blob[48:58] == b'Leica Mono'
+
+
+def test_builtin_np3_list_and_file(base_url):
+    status, payload = _get_json(base_url + '/api/builtin-np3')
+    assert status == 200
+    assert len(payload['presets']) == 16
+    assert all(p['author'] for p in payload['presets'])
+    assert '未见明确授权' in payload['license_note']
+    with urllib.request.urlopen(
+            base_url + '/api/builtin-np3/file?id=filmic') as resp:
+        blob = resp.read()
+    assert len(blob) == 978
+    # 内置配方可走既有预览管线
+    status, _, body = _post(base_url + '/api/np3/preview-grid', blob)
+    assert status == 200
+    assert len(json.loads(body)['grid']) == 17 ** 3
+    status, _ = _get_json(base_url + '/api/builtin-np3/file?id=../server')
+    assert status == 400
 
 
 # ------------------------------------------------------------ 机身侧打包

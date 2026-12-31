@@ -35,8 +35,8 @@ Windows 可移动盘符），也可手动填写目录。未选卡时各页「写
 
 | 页面 | 功能 |
 |---|---|
-| 照片 LUT | 导入照片 + .cube 或选内置 12 款，分屏滑杆对比，强度 100/75/50/25%，预览可切换完整表网格 / 1 KiB 硬件模拟，导出或直写 64 MiB .YF4 |
-| 云创色彩 .NP3 | 导入 .NP3，预览可切换白盒 17³ 网格 / 1 KiB 硬件模拟，direct（1 KiB）/ full（64 MiB）双格式导出或直写 |
+| 照片 LUT | 导入照片 + .cube 或选内置 34 款，分屏滑杆对比，强度 100/75/50/25%，预览可切换完整表网格 / 1 KiB 硬件模拟，导出或直写 64 MiB .YF4 |
+| 云创色彩 .NP3 | 选内置 16 款配方或导入 .NP3，预览可切换白盒 17³ 网格 / 1 KiB 硬件模拟，direct（1 KiB）/ full（64 MiB）双格式导出或直写 |
 | 快门声音 | WebAudio 解码、波形裁剪、8 kHz 模拟试听，导出或直写机身格式 WAV |
 | 功能选择 | 30 个 preset 逐项勾选（默认 full 24 项），填固件路径后调用 `patch.py` 真实构建，异步进度/日志轮询，产物下载/直写 SD 卡/清理 |
 
@@ -72,20 +72,19 @@ custom-disp 与 liveview-dual、gyro-evr 与 imu-embedding、NEF 三选一）
 
 ## 内置资源与许可判断
 
-- **内置 LUT 12 款（已引入）**：上游 `builtin_luts.zip` 共 34 款
-  （6.5 MB）。上游 `THIRD_PARTY_NOTICES.md` 只明确其中 12 款与
+- **内置 LUT 34 款（已全部引入）**：与上游 `builtin_luts.zip`
+  （基线 a7c0521）逐字节一致，本目录 `builtin_luts.zip`（LZMA，
+  约 6.5 MB）收全部 34 款并附 MIT 全文。其中 12 款与
   shisongsong/lut-studio v1.1.0 逐字节一致、按 MIT 分发
-  （Copyright (c) 2026 shisongsong）。本目录
-  `builtin_luts.zip`（LZMA，约 1.28 MB，`.gitignore` 已加例外）
-  只收这 12 款，`.cube` 与上游逐字节一致，包内含 MIT 全文，
-  另附 `LUT-Studio-MIT.txt`，并登记仓库 `THIRD_PARTY_NOTICES.md`。
-- **其余 22 款 LUT（未引入）**：文件头只有 Photoshop / LUMIX Lab /
-  Resolve 导出标记，上游未给出许可声明，且上游明示「外部 LUT
-  沿用各自许可、项目授权不延伸」。未获授权，只支持导入自有 .cube。
-- **16 款云创 .NP3 配方（未引入）**：上游明示来源仓库无许可证
-  声明、上游未取得单独授权、权利归 Nikon 及各创作者。只支持
-  导入自有 .NP3。白盒转换引擎的 MIT-NC（仅限非商业）与配方
-  本身权利是两回事，分别判断；引擎已在仓库内，界面已标注。
+  （Copyright (c) 2026 shisongsong，另附 `LUT-Studio-MIT.txt`）；
+  其余 22 款上游未给出明确授权声明，应用户要求引入，仅供个人
+  非商业使用，权利归原作者，不声称已获授权。清单接口每款带
+  `license` 字段（`MIT` / `upstream-unlicensed`）。
+- **16 款云创 .NP3 配方（已全部引入）**：原样复制自上游
+  `host/cloud_np3/presets/` 至本目录 `builtin_np3/`，作者见清单
+  接口。上游明示未取得单独授权、权利归 Nikon 及各创作者；
+  应用户要求引入，仅供个人非商业使用。白盒转换引擎的 MIT-NC
+  （仅限非商业）与配方本身权利是两回事，分别判断。
 - 无内置示例快门声（仓库无此资源）。
 
 ## 其他近似 / 限制

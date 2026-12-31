@@ -82,7 +82,7 @@
     <label>样片照片 <input type="file" id="lut-photo" accept="image/*"></label>
     <label>.cube 文件 <input type="file" id="lut-cube" accept=".cube"></label>
     <label>或内置 LUT <select id="lut-builtin">
-      <option value="">（选择内置 12 款）</option></select></label>
+      <option value="">（选择内置 34 款）</option></select></label>
   </div>
   <div class="row">
     <label>强度
@@ -105,9 +105,10 @@
     <span class="tag" style="right:8px">套色后</span>
     <input type="range" id="lut-split" min="0" max="100" value="50">
   </div>
-  <p class="note">内置 12 款来自 shisongsong/lut-studio v1.1.0（MIT 许可，
-  © 2026 shisongsong）；上游其余 22 款 LUT 无明确授权声明，未引入，
-  可导入自有 .cube。预览可切换：完整表为前端三线性插值（对应 64 MiB
+  <p class="note">内置 34 款来自上游 wonder-lantern-z30：其中 12 款来自
+  shisongsong/lut-studio v1.1.0（MIT 许可，© 2026 shisongsong）；
+  其余 22 款未见明确授权，仅供个人非商业使用，权利归原作者。
+  也可导入自有 .cube。预览可切换：完整表为前端三线性插值（对应 64 MiB
   成片）；1 KiB 硬件模拟先把 .cube 编译成 direct 表
   （MP01 矩阵/曲线 + HS01 32 扇区 + RG01 3×65 曲线），再用编译器
   前向模型渲染（照片 sRGB 反演原厂 Standard → CMAT → RG01 →
@@ -122,6 +123,8 @@
   <div class="row">
     <label>样片照片 <input type="file" id="np3-photo" accept="image/*"></label>
     <label>.NP3 配方 <input type="file" id="np3-file" accept=".np3,.NP3"></label>
+    <label>或内置配方 <select id="np3-builtin">
+      <option value="">（选择内置 16 款）</option></select></label>
     <span id="np3-name"></span>
   </div>
   <div class="row">
@@ -155,8 +158,9 @@
     <input type="range" id="np3-split" min="0" max="100" value="50">
   </div>
   <p class="note">只支持 <b>0310 Flexible Color</b> 配方；经典优化校准等其他基底会被拒绝。
-  上游内置 16 款云创配方无明确授权（权利归 Nikon 及各创作者），未引入，
-  请导入自有 .NP3。预览可切换：白盒网格为后端渲染 17³ 网格后前端插值；
+  内置 16 款云创配方来自上游 wonder-lantern-z30（Nikon Imaging Cloud
+  配方，作者见下拉标注），未见明确授权，仅供个人非商业使用，
+  权利归 Nikon 及各创作者；也可导入自有 .NP3。预览可切换：白盒网格为后端渲染 17³ 网格后前端插值；
   1 KiB 硬件模拟先编译 direct 表再用编译器前向模型渲染，呈现 direct
   成片本身（含拟合误差；B16/A6 为 Z30 标定，Z fc 实机未验证）。
   清晰度/锐化等空间滤波两种预览都无法还原。使用时请把相机优化校准
@@ -463,19 +467,40 @@ async function applyNp3Preview(){
 $('np3-preview-mode').onchange=async()=>{
   try{await applyNp3Preview();}catch(e){msg($('np3-err'),e.message,true);}
 };
-$('np3-file').onchange=async e=>{
-  np3File=e.target.files[0];$('np3-err').textContent='';$('np3-name').textContent='';
+async function setNp3Bytes(bytes,fallbackName){
+  $('np3-err').textContent='';$('np3-name').textContent='';
   np3Grids={grid:null,direct:null};
+  np3Bytes=bytes;
+  const r=await fetch('/api/np3/preview-grid',{method:'POST',body:np3Bytes});
+  const j=await r.json();
+  if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+  $('np3-name').textContent='配方：'+(j.name||fallbackName);
+  np3Grids.grid={size:j.size,rows:j.grid};
+  $('np3-export').disabled=$('np3-card').disabled=false;
+  await applyNp3Preview();
+}
+$('np3-file').onchange=async e=>{
+  np3File=e.target.files[0];
   if(!np3File)return;
+  $('np3-builtin').value='';
+  try{await setNp3Bytes(await np3File.arrayBuffer(),np3File.name);}
+  catch(err){msg($('np3-err'),err.message,true);
+    $('np3-export').disabled=$('np3-card').disabled=true;}
+};
+fetch('/api/builtin-np3').then(r=>r.json()).then(j=>{
+  for(const p of j.presets){
+    const o=document.createElement('option');o.value=p.id;
+    o.textContent=p.zh+'（'+p.en+' · '+p.author+'）';
+    $('np3-builtin').appendChild(o);
+  }
+}).catch(()=>{});
+$('np3-builtin').onchange=async e=>{
+  const id=e.target.value;
+  if(!id)return;
   try{
-    np3Bytes=await np3File.arrayBuffer();
-    const r=await fetch('/api/np3/preview-grid',{method:'POST',body:np3Bytes});
-    const j=await r.json();
-    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
-    $('np3-name').textContent='配方：'+(j.name||np3File.name);
-    np3Grids.grid={size:j.size,rows:j.grid};
-    $('np3-export').disabled=$('np3-card').disabled=false;
-    await applyNp3Preview();
+    const r=await fetch('/api/builtin-np3/file?id='+encodeURIComponent(id));
+    if(!r.ok)throw new Error('内置配方读取失败');
+    await setNp3Bytes(await r.arrayBuffer(),id+'.np3');
   }catch(err){msg($('np3-err'),err.message,true);
     $('np3-export').disabled=$('np3-card').disabled=true;}
 };

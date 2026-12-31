@@ -26,7 +26,9 @@ src/zfc_extensions/host/ 的 cloud_color / photo_lut 管线）。
   POST /api/direct/simulate-grid
        1,024 B direct .YF4 -> 解析 MP01/HS01/RG01 后模拟网格
   POST /api/shutter/wav?slot=0  WAV -> 8 kHz 单声道 16 位 PCM WAV
-  GET  /api/builtin-luts        内置 12 款 MIT LUT 清单（见 README 许可说明）
+  GET  /api/builtin-luts        内置 34 款 LUT 清单（12 款 MIT，其余见许可说明）
+  GET  /api/builtin-np3         内置 16 款云创配方清单（见许可说明）
+  GET  /api/builtin-np3/file?id=filmic   内置 .NP3 原始字节
   GET  /api/builtin-luts/cube?id=fuji-pro400h   内置 .cube 文本（前端预览）
   POST /api/builtin-luts/convert?id=..&slot=1   内置 LUT -> .YF4 下载
 
@@ -310,48 +312,135 @@ def cube_direct_preview_grid(cube_bytes, size=17):
                 model=DIRECT_MODEL_META)
 
 
-# ---------------------------------------------------------- 内置 LUT（许可评估）
+# ---------------------------------------------------- 内置 LUT 与云创配方
 #
-# 上游 builtin_luts.zip 共 34 款（6.5 MB）：其 THIRD_PARTY_NOTICES.md 只
-# 明确 12 款与 shisongsong/lut-studio v1.1.0 逐字节一致、按 MIT 分发
-# （Copyright (c) 2026 shisongsong）；其余 22 款文件头只有 Photoshop /
-# LUMIX Lab / Resolve 导出标记，上游未给出许可声明，按「外部 LUT 沿用
-# 各自许可、项目授权不延伸」处理 —— 未获授权，不引入。
-# 上游 16 款云创 .NP3 配方：THIRD_PARTY_NOTICES.md 明示来源仓库无许可
-# 声明、上游未取得单独授权、权利归 Nikon 及各创作者 —— 不引入，
-# 界面只支持导入自有 .NP3。白盒引擎的 MIT-NC 与配方权利无关，分别判断。
-# 因此只引入 12 款 MIT LUT：tools/webui/builtin_luts.zip（LZMA，约
-# 1.28 MB，.cube 与上游逐字节一致，包内含 MIT 全文，另附
-# tools/webui/LUT-Studio-MIT.txt，并登记 THIRD_PARTY_NOTICES.md）。
+# 上游 wonder-lantern-z30（基线 a7c0521）builtin_luts.zip 共 34 款：
+# 其中 12 款与 shisongsong/lut-studio v1.1.0 逐字节一致、按 MIT 分发
+# （Copyright (c) 2026 shisongsong）；其余 22 款上游未给出明确授权声明。
+# 上游 16 款云创 .NP3 配方（cloud_np3/presets）为 Nikon Imaging Cloud
+# 配方，上游明示未取得单独授权、权利归 Nikon 及各创作者。
+# 应用户要求完整引入（.cube 与上游逐字节一致，.NP3 原样复制）；
+# 无明确授权部分仅供个人非商业使用，不声称已获授权，见
+# THIRD_PARTY_NOTICES.md。12 款 MIT 全文随包附于 zip 内及
+# tools/webui/LUT-Studio-MIT.txt。
 
 BUILTIN_LUTS = (
+    dict(id='fuji-nc', zh='富士 NC 经典负片', en='Fuji Classic Neg',
+         title='Fuji Classic Neg', license='upstream-unlicensed'),
+    dict(id='fuji-cc', zh='富士 CC 经典正片', en='Fuji Classic Chrome',
+         title='Fuji Classic Chrome', license='upstream-unlicensed'),
+    dict(id='fuji-nn', zh='富士 NN 怀旧负片', en='Fuji Nostalgic Neg',
+         title='Fuji Nostalgic Neg', license='upstream-unlicensed'),
+    dict(id='fuji-ra', zh='富士 REALA ACE', en='Fuji REALA ACE',
+         title='Fuji REALA ACE', license='upstream-unlicensed'),
+    dict(id='kodak-portra-400', zh='柯达 Portra 400', en='Kodak Portra 400',
+         title='Kodak Portra 400', license='upstream-unlicensed'),
+    dict(id='kodak-5207e', zh='柯达 5207 电影卷', en='Kodak 5207E Cinema',
+         title='Kodak 5207E', license='upstream-unlicensed'),
+    dict(id='kodak-5219t', zh='柯达 5219 / 800T 夜景', en='Kodak 5219T Night',
+         title='Kodak 5219T', license='upstream-unlicensed'),
+    dict(id='kodak-colorplus-200', zh='柯达 ColorPlus 200', en='Kodak ColorPlus 200',
+         title='Kodak ColorPlus 200', license='upstream-unlicensed'),
+    dict(id='kodak-gold-200', zh='柯达金 200', en='Kodak Gold 200',
+         title='Kodak Gold 200', license='upstream-unlicensed'),
+    dict(id='leica-mtone', zh='徕卡 M Tone', en='Leica M Tone',
+         title='Leica M Tone', license='upstream-unlicensed'),
+    dict(id='leica-qclassic', zh='徕卡 Q Classic', en='Leica Q Classic',
+         title='Leica Q Classic', license='upstream-unlicensed'),
+    dict(id='ricoh-gr3-p', zh='理光 GR3 正片', en='Ricoh GR3 Positive',
+         title='Ricoh GR3 Positive', license='upstream-unlicensed'),
+    dict(id='ricoh-gr3-n', zh='理光 GR3 负片', en='Ricoh GR3 Negative',
+         title='Ricoh GR3 Negative', license='upstream-unlicensed'),
+    dict(id='ricoh-gr3-hibw', zh='理光 GR3 高反差黑白', en='Ricoh GR3 Hi-BW',
+         title='Ricoh GR3 Hi-BW', license='upstream-unlicensed'),
+    dict(id='cold-white-portrait', zh='干净冷白皮人像', en='Cold White Portrait',
+         title='Cold Portrait', license='upstream-unlicensed'),
+    dict(id='sony-fl-film', zh='索尼 FL 胶片', en='Sony FL Film',
+         title='Sony FL Film', license='upstream-unlicensed'),
     dict(id='fuji-pro400h', zh='富士 Pro 400H', en='Fujifilm Pro 400H',
-         title='Fuji Pro 400H'),
+         title='Fuji Pro 400H', license='MIT'),
     dict(id='fuji-velvia-50', zh='富士 Velvia 50 风光', en='Fujifilm Velvia 50',
-         title='Fuji Velvia 50'),
+         title='Fuji Velvia 50', license='MIT'),
     dict(id='fuji-acros-100', zh='富士 Acros 100 黑白', en='Fujifilm Acros 100',
-         title='Fuji Acros 100'),
+         title='Fuji Acros 100', license='MIT'),
     dict(id='kodak-ektar-100', zh='柯达 Ektar 100', en='Kodak Ektar 100',
-         title='Kodak Ektar 100'),
+         title='Kodak Ektar 100', license='MIT'),
     dict(id='kodachrome-64', zh='柯达 Kodachrome 64', en='Kodachrome 64',
-         title='Kodachrome 64'),
+         title='Kodachrome 64', license='MIT'),
     dict(id='kodak-trix-400', zh='柯达 Tri-X 400 黑白', en='Kodak Tri-X 400',
-         title='Kodak Tri-X 400'),
-    dict(id='leica-ccd', zh='徕卡 CCD', en='Leica CCD', title='Leica CCD'),
-    dict(id='leica-mono', zh='徕卡黑白', en='Leica Mono', title='Leica Mono'),
+         title='Kodak Tri-X 400', license='MIT'),
+    dict(id='leica-ccd', zh='徕卡 CCD', en='Leica CCD',
+         title='Leica CCD', license='MIT'),
+    dict(id='leica-mono', zh='徕卡黑白', en='Leica Mono',
+         title='Leica Mono', license='MIT'),
     dict(id='hasselblad-natural', zh='哈苏自然', en='Hasselblad Natural',
-         title='Hasselblad Natural'),
+         title='Hasselblad Natural', license='MIT'),
     dict(id='hasselblad-portrait', zh='哈苏人像', en='Hasselblad Portrait',
-         title='Hasselblad Portrait'),
+         title='Hasselblad Portrait', license='MIT'),
     dict(id='cinema-teal', zh='电影青橙', en='Cinema Teal',
-         title='Cinema Teal'),
-    dict(id='airy-day', zh='日系空气', en='Airy Day', title='Airy Day'),
+         title='Cinema Teal', license='MIT'),
+    dict(id='airy-day', zh='日系空气', en='Airy Day',
+         title='Airy Day', license='MIT'),
+    dict(id='film-look', zh='电影质感', en='Film Look',
+         title='Film Look', license='upstream-unlicensed'),
+    dict(id='night-scenery', zh='夜景风光', en='Night Scenery',
+         title='Night Scenery', license='upstream-unlicensed'),
+    dict(id='natural-landscape', zh='风光自然', en='Natural Landscape',
+         title='Natural Landscape', license='upstream-unlicensed'),
+    dict(id='vintage-portrait', zh='复古人像', en='Vintage Portrait',
+         title='Vintage Portrait', license='upstream-unlicensed'),
+    dict(id='soft-matte', zh='柔和哑光', en='Soft Matte',
+         title='Soft Matte', license='upstream-unlicensed'),
+    dict(id='moonlight', zh='月光冷调', en='Moonlight',
+         title='Moonlight', license='upstream-unlicensed'),
 )
 _BUILTIN_BY_ID = {p['id']: p for p in BUILTIN_LUTS}
 BUILTIN_LICENSE_NOTE = (
-    '12 款来自 shisongsong/lut-studio v1.1.0，MIT 许可'
+    '34 款中 12 款来自 shisongsong/lut-studio v1.1.0，MIT 许可'
     '（Copyright (c) 2026 shisongsong，见 LUT-Studio-MIT.txt）；'
-    '上游其余 22 款 LUT 与 16 款云创 .NP3 配方无明确授权，未引入。')
+    '其余 22 款来自上游 wonder-lantern-z30，未见明确授权，'
+    '仅供个人非商业使用，权利归原作者。')
+
+BUILTIN_NP3 = (
+    dict(id='filmic', zh='经典胶片', en='Filmic', title='Filmic',
+         author='Fabio Oliveira', tags_zh='均衡 · 日常'),
+    dict(id='vitality-film', zh='活力胶片', en='Vitality Film', title='Vitality Film',
+         author='Peng Mango', tags_zh='明亮 · 户外'),
+    dict(id='japanesque-film', zh='和风胶片', en='Japanesque Film', title='Japanesque Film',
+         author='Taishi Arashida', tags_zh='雅致 · 旅行'),
+    dict(id='negative-cyan', zh='青调负片', en='Negative Film Cyan 01a', title='Negative Cyan 01a',
+         author='Nikon', tags_zh='低饱和 · 冷影'),
+    dict(id='vibrant-2383', zh='鲜明 2383', en='Vibrant 2383', title='Vibrant 2383',
+         author='Francois Lamoureux', tags_zh='电影印片 · 街拍'),
+    dict(id='vintage-portrait', zh='复古港风', en='Vintage Portrait', title='Vintage Portrait',
+         author='Kazu Fujisawa', tags_zh='青绿 · 人像'),
+    dict(id='vintage-flash', zh='复古闪光', en='Vintage Flash', title='Vintage Flash',
+         author='Kazu Fujisawa', tags_zh='褪色 · 派对'),
+    dict(id='teal-orange', zh='青橙', en='Color Mode Teal&Orange 01b', title='Teal&Orange 01b',
+         author='Nikon', tags_zh='强对比 · 夜景'),
+    dict(id='movie-green-orange', zh='电影绿橙', en='Movie Green Orange', title='Movie Green Orange',
+         author='Noise Woo', tags_zh='青空 · 街拍'),
+    dict(id='cinematic-night-red', zh='电影夜红', en='Cinematic Night-Red', title='Cinematic Night-Red',
+         author='Kazu Fujisawa', tags_zh='绿影 · 夜景'),
+    dict(id='hidamari', zh='向阳日系', en='Hidamari Color', title='Hidamari Color',
+         author='Haruka Koharu', tags_zh='柔亮 · 人像'),
+    dict(id='air-green', zh='空气绿', en='Air Green', title='Air Green',
+         author='Takumi Gunji', tags_zh='高调 · 清新'),
+    dict(id='pale-tale', zh='淡彩物语', en='Pale Tale', title='Pale Tale',
+         author='Yuri', tags_zh='淡彩 · 日系'),
+    dict(id='cafe-cat', zh='咖啡馆的猫', en='Café Cat', title='Cafe Cat',
+         author='yomowasa', tags_zh='暖调 · 室内'),
+    dict(id='golden-brown', zh='金棕', en='Golden Brown', title='Golden Brown',
+         author='Siinapse', tags_zh='怀旧 · 街景'),
+    dict(id='faded-blue', zh='褪色蓝', en='Faded Blue Film', title='Faded Blue Film',
+         author='Kimura Hinami', tags_zh='暗调 · 冷色'),
+)
+_BUILTIN_NP3_BY_ID = {p['id']: p for p in BUILTIN_NP3}
+BUILTIN_NP3_DIR = Path(__file__).with_name('builtin_np3')
+BUILTIN_NP3_LICENSE_NOTE = (
+    '16 款云创配方来自上游 wonder-lantern-z30（Nikon Imaging Cloud '
+    '配方，作者见各条目），未见明确授权，仅供个人非商业使用，'
+    '权利归 Nikon 及各创作者。')
 
 
 def builtin_lut_cube_bytes(preset_id):
@@ -370,6 +459,16 @@ def convert_builtin_lut(preset_id, slot=1):
         raise ValueError(f'未知内置 LUT：{preset_id!r}')
     return convert_cube_bytes(builtin_lut_cube_bytes(preset_id), slot=slot,
                               title=preset['title'])
+
+
+def builtin_np3_bytes(preset_id):
+    preset = _BUILTIN_NP3_BY_ID.get((preset_id or '').strip())
+    if preset is None:
+        raise ValueError(f'未知内置云创配方：{preset_id!r}')
+    path = BUILTIN_NP3_DIR / (preset['id'] + '.np3')  # 白名单文件名
+    if not path.is_file():
+        raise ValueError(f'内置云创配方缺失（{path}）')
+    return path.read_bytes()
 
 
 # ---------------------------------------------------------------- SD 卡直写
@@ -916,7 +1015,8 @@ class Handler(BaseHTTPRequestHandler):
                     ok=True, service='wonder-lantern-webui',
                     features=dict(card_write=True, direct_sim=True,
                                   build=True,
-                                  builtin_luts=len(BUILTIN_LUTS))))
+                                  builtin_luts=len(BUILTIN_LUTS),
+                                  builtin_np3=len(BUILTIN_NP3))))
             elif path == '/api/card/roots':
                 self._json(200, dict(ok=True, roots=detect_card_roots()))
             elif path == '/api/builtin-luts':
@@ -925,6 +1025,12 @@ class Handler(BaseHTTPRequestHandler):
             elif path == '/api/builtin-luts/cube':
                 blob = builtin_lut_cube_bytes(query.get('id', [''])[0])
                 self._send(200, blob, 'text/plain; charset=utf-8')
+            elif path == '/api/builtin-np3':
+                self._json(200, dict(ok=True, presets=list(BUILTIN_NP3),
+                                     license_note=BUILTIN_NP3_LICENSE_NOTE))
+            elif path == '/api/builtin-np3/file':
+                blob = builtin_np3_bytes(query.get('id', [''])[0])
+                self._send(200, blob, 'application/octet-stream')
             elif path == '/api/build/features':
                 self._json(200, dict(ok=True, features=build_features()))
             elif path == '/api/build/defaults':

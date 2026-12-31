@@ -487,5 +487,23 @@ wl.stock 名称并有扩展）。因此不另建 profile_zfc181.py，避免双�
   full 云创色彩、Mod 上机加载、SD 卡直写后相机读取。
 - 核心同步（card/build/menu + core_api/MODS.LST 加载器）未开始，
   属阶段 2b 主体；常驻加载器是否迁移 Loader v2.4 待 ABI 取证。
-- CARRIED 8 字段与 profile 差异项取证；22 款 LUT/16 款 NP3 因许可
-  未内置；direct 模拟的 Z30 标定常量未在 Z fc 验证。
+- CARRIED 8 字段与 profile 差异项取证；direct 模拟的 Z30 标定常量未在 Z fc 验证。
+
+### 上游内置 LUT 与云创配方完整引入（2026-12-31）
+
+应用户要求，将上游 wonder-lantern-z30（基线 a7c0521）全部内置资源
+引入：34 款 .cube LUT（`tools/webui/builtin_luts.zip`，与上游逐字节
+一致，约 6.5 MB，含 12 款 MIT 的许可全文）与 16 款云创 .NP3 配方
+（`tools/webui/builtin_np3/`，原样复制自上游
+`host/cloud_np3/presets/`，保留原始文件名与作者署名）。
+
+许可如实标注：12 款 LUT 为 shisongsong/lut-studio MIT；其余 22 款
+LUT 与 16 款 NP3 未见明确授权，仅供个人非商业使用，权利归原作者
+（配方归 Nikon 及各创作者），不声称已获授权。已登记
+`THIRD_PARTY_NOTICES.md`、README 与网页界面说明；清单接口每款 LUT
+带 `license` 字段。
+
+界面接通：LUT 页可选全部 34 款预览/导出/直写；云创页新增内置
+16 款下拉（标注作者），选中后走既有白盒网格/direct 模拟预览与
+direct/full 导出、SD 直写管线。新增接口 `GET /api/builtin-np3`、
+`GET /api/builtin-np3/file?id=..`（白名单文件名）。

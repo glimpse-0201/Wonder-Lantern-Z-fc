@@ -43,7 +43,8 @@
   命令见下文「云创色彩转换」。
 - **本地网页界面**（`tools/webui/`）：整合 Z fc 桌面工具与上游打包器的图形功能，
   四个页签——照片 LUT（导入照片/.cube、分屏对比、强度切换、1 KiB 硬件模拟预览、
-  内置 12 款 MIT 许可 LUT）、云创色彩（导入 .NP3 预览、direct/full 导出）、
+  内置上游全部 34 款 LUT）、云创色彩（内置上游 16 款配方或导入 .NP3，
+  预览、direct/full 导出）、
   快门声音（波形裁剪、8 kHz 试听、导出 WAV）、功能选择（勾选映射打包 preset、
   异步构建 `EG198581.BIN` + `WL.PATCH`）。支持 SD 卡直写（覆盖确认、防路径穿越），
   无卡时降级为下载。说明见 [tools/webui/README.md](tools/webui/README.md)。
@@ -64,8 +65,6 @@
   预拍摄等，见可行性矩阵；Open Gate 3:2 与 1080p 超采样可能受 Z fc 硬件规格限制不可用）。
 - 实机验证：1 KiB direct 在 v2.8 发布二进制的真实行为、full 云创色彩成片、
   Mod 上机加载、SD 卡直写后相机读取。
-- 许可未内置的资源：上游 22 款 LUT 与 16 款云创 .NP3 配方无明确授权，未引入，
-  网页界面只支持导入自有文件。
 
 ## 已知问题
 
@@ -141,6 +140,8 @@ Mod 构建需要 `arm-none-eabi-gcc`，见 [mods/README.md](mods/README.md)。
 - 本项目受 **Wonder Lantern Community License（WLCL）** 约束：免费分发、保留署名，
   公开修改版本需提供同许可源码。见 [licenses/Wonder-Lantern.txt](licenses/Wonder-Lantern.txt)。
 - 上游 Z30 与 zfc-patchkit 等来源保留各自 MIT 许可；云创色彩白盒引擎为
-  **MIT-NC，仅限非商业用途**；网页界面内置 12 款 LUT 按 MIT 许可分发。
+  **MIT-NC，仅限非商业用途**；网页界面内置 34 款 LUT 中 12 款按 MIT 许可分发，其余 22 款 LUT 与
+  16 款云创 .NP3 配方来自上游 wonder-lantern-z30，未见明确授权，
+  仅供个人非商业使用，权利归原作者（配方归 Nikon 及各创作者）。
 - 全部来源与许可文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 尼康官方固件由使用者自行获取，本仓库不分发固件。
