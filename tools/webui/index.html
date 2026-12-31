@@ -46,7 +46,10 @@
     padding:20px 24px;box-shadow:var(--shadow)}
   #sdbar b{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;height:40px}
   #sdbar b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc)}
+  /* nav 本身即卡片（背景/边框），不能再吃容器 24px 左右 padding，
+     否则比 #sdbar .inner 与 section 卡宽 48px；宽度按卡片实际宽对齐 */
   nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:24px;
+    width:calc(100% - 48px);max-width:976px;
     background:var(--card2);border:1px solid var(--line);border-radius:var(--r);padding:4px}
   nav button{background:transparent;color:var(--mut);border:0;border-radius:var(--r-s);
     padding:8px 12px;cursor:pointer;font:inherit;font-size:14px;font-weight:500;white-space:nowrap}
@@ -142,7 +145,7 @@
   @media (max-width:640px){
     header,#sdbar,nav,main{padding-left:16px;padding-right:16px}
     header{padding-top:24px}h1{font-size:20px}section{padding:16px}
-    nav{grid-template-columns:repeat(2,1fr)}
+    nav{grid-template-columns:repeat(2,1fr);width:calc(100% - 32px)}
     .row{grid-template-columns:1fr}
   }
 
