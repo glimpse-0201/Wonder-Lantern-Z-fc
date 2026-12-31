@@ -145,6 +145,31 @@
     nav{grid-template-columns:repeat(2,1fr)}
     .row{grid-template-columns:1fr}
   }
+
+  /* 截图复查修复：flex 换行布局，控件顶对齐、按钮与输入框底对齐，
+     槽位网格独占整行，避免不等高字段互相错位 */
+  .row{display:flex;flex-wrap:wrap;align-items:flex-end}
+  .row>label{flex:1 1 220px}
+  .row>button{flex:none;min-width:144px}
+  .row>select{flex:1 1 260px;width:auto}
+  .row>span{flex:none}
+  #sdbar b{flex:none;min-width:120px}
+  #sdbar .row>label{flex:2 1 320px}
+  label:has(>.slot-grid){flex:1 1 100%}
+  .slot-grid{grid-template-columns:repeat(16,1fr)}
+  @media (max-width:640px){.slot-grid{grid-template-columns:repeat(8,1fr)}}
+  #tab-features .row>label:first-child{flex:2 1 340px}
+  #tab-features .row>label:has(>input[type=checkbox]){flex:1 1 210px}
+  #feat-list{grid-auto-rows:1fr}
+  #feat-list label{height:100%;align-content:center}
+  .empty svg{display:block;margin:0 auto 10px}
+  input[type=range]{margin:17px 0}
+  #sh-info:empty,#np3-name:empty,#sh-range:empty,#build-status:empty{display:none}
+
+  #sdbar .row>label{flex:1 1 62%}
+  #tab-features .row>label:first-child{flex:1 1 100%}
+  #feat-list{grid-auto-rows:auto}
+  #feat-list label{align-content:start}
 </style>
 </head>
 <body>
@@ -186,9 +211,9 @@
       <option value="">（选择内置 34 款）</option></select></label>
   </div>
   <div class="row">
-    <label>强度
+    <label>强度（%）
       <select id="lut-strength"><option>100</option><option>75</option>
-      <option>50</option><option>25</option></select> %</label>
+      <option>50</option><option>25</option></select></label>
     <label>预览
       <select id="lut-preview-mode">
         <option value="grid">完整表（3D 网格插值）</option>
@@ -230,9 +255,9 @@
     <span id="np3-name"></span>
   </div>
   <div class="row">
-    <label>强度
+    <label>强度（%）
       <select id="np3-strength"><option>100</option><option>75</option>
-      <option>50</option><option>25</option></select> %</label>
+      <option>50</option><option>25</option></select></label>
     <label>格式
       <select id="np3-format">
         <option value="full">full · 64 MiB 完整表（当前固件可用）</option>
