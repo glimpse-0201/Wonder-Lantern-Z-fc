@@ -15,6 +15,19 @@ Wonder Lantern Z fc 面向 **Nikon Z fc C 1.81**，通过 SD 卡上的 `ZFC/WL.P
 
 **下载 v2.8：** [完整更新与安装说明](https://github.com/WuYan-JH/Wonder-Lantern-Z-fc/releases/tag/v2.8) · [首次安装加载器 EG198581.BIN](https://github.com/WuYan-JH/Wonder-Lantern-Z-fc/releases/download/v2.7/EG198581.BIN) · [WL.PATCH](https://github.com/WuYan-JH/Wonder-Lantern-Z-fc/releases/download/v2.8/WL.PATCH) · [Windows 离线工具](https://github.com/WuYan-JH/Wonder-Lantern-Z-fc/releases/download/v2.8/WonderLanternZfcTool-win64.zip) · [macOS 离线工具](https://github.com/WuYan-JH/Wonder-Lantern-Z-fc/releases/download/v2.8/WonderLanternZfcTool-macOS-universal.zip)
 
+## 开发分支：port/z30-upstream-rebase（混合路线）
+
+> 本节仅适用于 `port/z30-upstream-rebase` 开发分支，不是 v2.8 发布内容。分支目标是按「常驻加载器 + 单体核心 WL.PATCH + Mod SDK .PAT」混合路线同步上游 Z30 版功能，完整记录见 [docs/porting-z30-rebase.md](docs/porting-z30-rebase.md)。
+
+本分支已落地：
+
+* **云创色彩（.NP3）host 转换**：导入尼康云创配方（仅 `0310` Flexible Color），可导出 1 KiB Direct-ISP 或 64 MiB 完整表 `.YF4`；full 格式可直接用于当前固件照片 LUT 槽位（优化控制请设为「标准」），direct 格式待机身侧放宽大小校验。白盒引擎为 MIT-NC 非商业许可，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+* **本地网页界面**（`tools/webui/`）：整合照片 LUT 分屏预览、云创色彩预览、快门声音制作与功能选择打包，支持 SD 卡直写；仓库根目录运行 `python tools/webui/server.py` 启动，说明见 [tools/webui/README.md](tools/webui/README.md)。
+* **Mod 层脚手架与管线验证**（`mods/`）：构建脚本、.PAT 校验工具与 menu_example 示例已用 Arm 官方工具链真实构建验证；机身侧 MODS.LST 加载器尚未接通，Mod 还不能上机加载。
+* **测试基线修复**：全量测试 22 项通过（含 CameraProfile 用官方 C 1.81 固件复验）。
+
+尚未完成：机身侧云创色彩完整体验、核心同步主体（card/build/menu 与 Core API 加载器）、常驻加载器是否迁移上游 Loader v2.4，以及 1 KiB direct、full 云创色彩、Mod 加载的实机验证。
+
 ## v2.8 更新内容
 
 >
