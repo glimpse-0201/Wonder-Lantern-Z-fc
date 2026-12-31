@@ -89,6 +89,9 @@ from zfc_extensions.host import cloud_color, photo_lut  # noqa: E402
 from zfc_extensions.host.cloud_np3 import service as _np3_service  # noqa: E402
 
 INDEX_HTML = Path(__file__).with_name('index.html')
+VENDOR_DIR = Path(__file__).with_name('vendor')
+VENDOR_FILES = {'daisyui.css': 'text/css; charset=utf-8',
+                'tailwind-browser.js': 'text/javascript; charset=utf-8'}
 BUILTIN_ZIP = Path(__file__).with_name('builtin_luts.zip')
 MAX_BODY = 32 * 1024 * 1024  # .cube 最大约 65^3 行文本，留足余量
 DEFAULT_FIRMWARE = ''  # main() 的 --firmware 注入；空则自动探测候选路径
@@ -1010,6 +1013,11 @@ class Handler(BaseHTTPRequestHandler):
             if path in ('/', '/index.html'):
                 self._send(200, INDEX_HTML.read_bytes(),
                            'text/html; charset=utf-8')
+            elif path.startswith('/vendor/') and \
+                    path[len('/vendor/'):] in VENDOR_FILES:
+                name = path[len('/vendor/'):]
+                self._send(200, (VENDOR_DIR / name).read_bytes(),
+                           VENDOR_FILES[name])
             elif path == '/api/health':
                 self._json(200, dict(
                     ok=True, service='wonder-lantern-webui',
