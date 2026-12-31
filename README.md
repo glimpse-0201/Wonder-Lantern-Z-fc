@@ -107,8 +107,9 @@ AF-C 跟踪器、对焦范围锁、双击 Fn 切自动 ISO（0.5 秒窗口）、
 ## 网页界面
 
 ```bash
-python tools/webui/server.py        # 默认 http://127.0.0.1:8765/ 并打开浏览器
-python tools/webui/server.py --port 9000 --no-browser
+make webui                          # 默认 http://127.0.0.1:8765/ 并打开浏览器
+make webui PORT=9000                # 换端口
+# 原始命令：python tools/webui/server.py [--port 9000] [--no-browser]
 ```
 
 纯本地运行（Python 标准库 + 前端 canvas，无新依赖），默认只绑本机。
@@ -116,8 +117,10 @@ python tools/webui/server.py --port 9000 --no-browser
 ## 云创色彩转换（命令行）
 
 ```bash
-PYTHONPATH=src python -m zfc_extensions.host.cloud_color 配方.NP3 LUT01.YF4 --format full
-PYTHONPATH=src python -m zfc_extensions.host.cloud_color 配方.NP3 LUT01.YF4 --format direct
+make np3-full NP3=配方.NP3 OUT=LUT01.YF4     # 64 MiB 完整表
+make np3-direct NP3=配方.NP3 OUT=LUT01.YF4   # 1 KiB Direct-ISP
+make lut CUBE=风格.cube OUT=LUT01.YF4        # .cube 转 64 MiB .YF4
+# 原始命令：PYTHONPATH=src python -m zfc_extensions.host.cloud_color 配方.NP3 LUT01.YF4 --format full|direct
 ```
 
 `full`（默认）生成 64 MiB 完整表，放入 `ZFC/LUT/` 即可在当前固件使用；
@@ -128,9 +131,16 @@ PYTHONPATH=src python -m zfc_extensions.host.cloud_color 配方.NP3 LUT01.YF4 --
 构建需要自备尼康官方 Z fc C 1.81 固件（`Z_fc_0181.bin`，不随仓库分发）与
 `platform/tables.json` 解码表，准备方式与校验值见 [docs/building.md](docs/building.md)。
 
+常用命令已封装在根目录 `Makefile`，`make help` 列出全部目标与说明：
+
 ```bash
-python patch.py --source Z_fc_0181.bin --card --menu-tab full   # 构建加载器与 WL.PATCH
-python -B -m unittest discover -s tests                          # 全量测试（约 5 分钟）
+make build FIRMWARE=Z_fc_0181.bin   # 构建加载器与 WL.PATCH 到 output/zfc-full-menutab
+make test                           # 全量测试（约 5 分钟）
+make test-fast                      # 快速子集：网页界面 + 云创转换
+make mod                            # 构建 Mod .PAT（需 arm-none-eabi-gcc）
+make clean                          # 清理构建产物
+# 原始命令：python patch.py --source Z_fc_0181.bin --output output/zfc-full-menutab --card --menu-tab full
+#           python -B -m unittest discover -s tests
 ```
 
 Mod 构建需要 `arm-none-eabi-gcc`，见 [mods/README.md](mods/README.md)。
